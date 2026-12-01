@@ -20,18 +20,20 @@ export default function Lamps() {
       </div>
       {err && <div className="err">{err}</div>}
       <table>
-        <thead><tr><th>编号</th><th>设备</th><th>灯</th><th>更新</th></tr></thead>
+        <thead><tr><th>编号</th><th>设备</th><th>灯</th><th>心跳判读</th><th>更新</th></tr></thead>
         <tbody>
           {rows.map((r) => (
             <tr key={r.id}>
               <td className="mono">{r.id}</td>
               <td className="mono">{r.device_id}</td>
               <td><span className={"pill" + (r.lamp === "熄" ? " bad" : "")}>{r.lamp}</span></td>
+              <td><span className={"pill" + (r.心跳判读 !== "正常在线" ? " bad" : "")}>{r.心跳判读}</span></td>
               <td className="mono">{r.updated_at}</td>
             </tr>
           ))}
         </tbody>
       </table>
+      <p className="hero-line">心跳超时未了时拨亮会被拒（不绕过心跳规则）；须先人工确认或心跳恢复。</p>
     </div>
   );
 }

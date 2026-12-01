@@ -4,6 +4,7 @@ import Devices from "./pages/Devices";
 import Sessions from "./pages/Sessions";
 import Creds from "./pages/Creds";
 import Handshake from "./pages/Handshake";
+import Heartbeat from "./pages/Heartbeat";
 import Rollbacks from "./pages/Rollbacks";
 import Lamps from "./pages/Lamps";
 import Rotate from "./pages/Rotate";
@@ -15,6 +16,7 @@ const links = [
   ["/sessions", "配网闸"],
   ["/creds", "凭证匣"],
   ["/handshake", "握手轨"],
+  ["/heartbeat", "心跳超时"],
   ["/rollbacks", "回退痕"],
   ["/lamps", "在线灯"],
   ["/rotate", "轮换口"],
@@ -42,6 +44,7 @@ export default function App() {
           <Route path="/sessions" element={<Sessions />} />
           <Route path="/creds" element={<Creds />} />
           <Route path="/handshake" element={<Handshake />} />
+          <Route path="/heartbeat" element={<Heartbeat />} />
           <Route path="/rollbacks" element={<Rollbacks />} />
           <Route path="/lamps" element={<Lamps />} />
           <Route path="/rotate" element={<Rotate />} />

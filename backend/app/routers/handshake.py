@@ -52,18 +52,24 @@ def advance(body: StepIn):
                 (s["device_id"],),
             )
             lamp = conn.execute(
-                "SELECT id FROM online_lamps WHERE device_id=?", (s["device_id"],)
+                "SELECT * FROM online_lamps WHERE device_id=?", (s["device_id"],)
             ).fetchone()
+            seq = (lamp["lamp_seq"] if lamp else 0) + 1
             if lamp:
                 conn.execute(
-                    "UPDATE online_lamps SET lamp='亮', updated_at=? WHERE device_id=?",
-                    (now_iso(), s["device_id"]),
+                    "UPDATE online_lamps SET lamp='亮', updated_at=?, lamp_seq=? WHERE device_id=?",
+                    (now_iso(), seq, s["device_id"]),
                 )
             else:
                 conn.execute(
-                    "INSERT INTO online_lamps(device_id, lamp, updated_at) VALUES (?,?,?)",
-                    (s["device_id"], "亮", now_iso()),
+                    "INSERT INTO online_lamps(device_id, lamp, updated_at, lamp_seq) VALUES (?,?,?,?)",
+                    (s["device_id"], "亮", now_iso(), seq),
                 )
+            conn.execute(
+                "INSERT INTO heartbeat_state(device_id, last_seen_at, hb_status, verdict, updated_at) VALUES (?,?,?,?,?) "
+                "ON CONFLICT(device_id) DO UPDATE SET last_seen_at=excluded.last_seen_at, hb_status='正常', verdict='正常在线', updated_at=excluded.updated_at",
+                (s["device_id"], now_iso(), "正常", "正常在线", now_iso()),
+            )
             conn.execute(
                 "INSERT INTO verify_proj(kind, ref_id, projection, at) VALUES (?,?,?,?)",
                 ("在线", s["device_id"], "亮·握手满步", now_iso()),

@@ -31,5 +31,9 @@ def seed_if_empty() -> None:
             (did, None, "home-edge", 1, "有效", now_iso()),
         )
         conn.execute(
-            "INSERT INTO join_rules(id, window_sec, contend, rollback_default, rotate_policy) VALUES (1,120,'互斥拒开','收回凭证','旧证即废')"
+            "INSERT INTO heartbeat_state(device_id, last_seen_at, hb_status, verdict, updated_at) VALUES (?,?,?,?,?)",
+            (did, now_iso(), "正常", "正常在线", now_iso()),
+        )
+        conn.execute(
+            "INSERT INTO join_rules(id, window_sec, contend, rollback_default, rotate_policy, hb_sec, hb_timeout_arm) VALUES (1,120,'互斥拒开','收回凭证','旧证即废',30,'自动熄')"
         )

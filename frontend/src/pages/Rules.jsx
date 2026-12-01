@@ -30,10 +30,18 @@ export default function Rules() {
             <option>双证宽限</option>
           </select>
         </label>
+        <label>心跳秒 <input type="number" value={rules.hb_sec} onChange={(e) => setRules({ ...rules, hb_sec: Number(e.target.value) })} /></label>
+        <label>超时臂
+          <select value={rules.hb_timeout_arm} onChange={(e) => setRules({ ...rules, hb_timeout_arm: e.target.value })}>
+            <option>自动熄</option>
+            <option>待确认</option>
+          </select>
+        </label>
         <button onClick={() => api("/配网规", { method: "POST", body: JSON.stringify(rules) }).then(load).catch((e) => setErr(String(e.message || e)))}>保存</button>
       </div>
       {err && <div className="err">{err}</div>}
-      <p className="mono">当前：窗{rules.window_sec}s · {rules.contend} · {rules.rollback_default} · {rules.rotate_policy}</p>
+      <p className="mono">当前：窗{rules.window_sec}s · {rules.contend} · {rules.rollback_default} · {rules.rotate_policy} · 心跳{rules.hb_sec}s · {rules.hb_timeout_arm}</p>
+      <p className="hero-line">心跳超时口径：{rules.hb_timeout_arm === "自动熄" ? "超时即自动熄灯并把入网态改离线" : "保持亮态待人工确认，只标超时未确认"}。心跳秒框只是阈，完工以心跳行/灯态/入网态联核为准。</p>
     </div>
   );
 }

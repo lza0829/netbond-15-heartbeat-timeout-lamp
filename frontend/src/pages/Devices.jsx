@@ -25,7 +25,7 @@ export default function Devices() {
               <td className="mono">{r.id}</td>
               <td>{r.name}</td>
               <td className="mono">{r.serial}</td>
-              <td><span className="pill">{r.join_state}</span></td>
+              <td><span className={"pill" + (r.join_state === "离线" || r.join_state === "已撤" ? " bad" : "")}>{r.join_state}</span></td>
               <td>{r.note || "-"}</td>
               <td><button className="ghost" onClick={() => api(`/待入网册/${r.id}/撤册`, { method: "POST" }).then(load).catch((e) => setErr(String(e.message || e)))}>撤册</button></td>
             </tr>

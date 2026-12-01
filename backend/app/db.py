@@ -26,6 +26,24 @@ def db():
         conn.close()
 
 
+def _columns(conn: sqlite3.Connection, table: str) -> set[str]:
+    return {r["name"] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()}
+
+
+def _ensure_columns(conn: sqlite3.Connection) -> None:
+    """旧库向前兼容：缺列则补列（不重建表、不动存量行）。"""
+    if "online_lamps" in {r["name"] for r in conn.execute("PRAGMA table_info(online_lamps)").fetchall()}:
+        if "lamp_seq" not in _columns(conn, "online_lamps"):
+            conn.execute("ALTER TABLE online_lamps ADD COLUMN lamp_seq INTEGER NOT NULL DEFAULT 0")
+    if "join_rules" not in {r["name"] for r in conn.execute("PRAGMA table_info(join_rules)").fetchall()}:
+        return
+    cols = _columns(conn, "join_rules")
+    if "hb_sec" not in cols:
+        conn.execute("ALTER TABLE join_rules ADD COLUMN hb_sec INTEGER NOT NULL DEFAULT 30")
+    if "hb_timeout_arm" not in cols:
+        conn.execute("ALTER TABLE join_rules ADD COLUMN hb_timeout_arm TEXT NOT NULL DEFAULT '自动熄'")
+
+
 def init_schema(conn: sqlite3.Connection) -> None:
     conn.executescript(
         """
@@ -80,6 +98,7 @@ def init_schema(conn: sqlite3.Connection) -> None:
           device_id INTEGER NOT NULL UNIQUE,
           lamp TEXT NOT NULL DEFAULT '熄',
           updated_at TEXT NOT NULL,
+          lamp_seq INTEGER NOT NULL DEFAULT 0,
           FOREIGN KEY(device_id) REFERENCES devices(id)
         );
         CREATE TABLE IF NOT EXISTS rotate_jobs (
@@ -104,7 +123,45 @@ def init_schema(conn: sqlite3.Connection) -> None:
           window_sec INTEGER NOT NULL DEFAULT 120,
           contend TEXT NOT NULL DEFAULT '互斥拒开',
           rollback_default TEXT NOT NULL DEFAULT '收回凭证',
-          rotate_policy TEXT NOT NULL DEFAULT '旧证即废'
+          rotate_policy TEXT NOT NULL DEFAULT '旧证即废',
+          hb_sec INTEGER NOT NULL DEFAULT 30,
+          hb_timeout_arm TEXT NOT NULL DEFAULT '自动熄'
+        );
+        CREATE TABLE IF NOT EXISTS heartbeat_state (
+          device_id INTEGER PRIMARY KEY,
+          last_seen_at TEXT NOT NULL,
+          hb_status TEXT NOT NULL DEFAULT '正常',
+          verdict TEXT NOT NULL DEFAULT '正常在线',
+          timeout_arm TEXT,
+          timeout_at TEXT,
+          confirmed_at TEXT,
+          updated_at TEXT NOT NULL,
+          FOREIGN KEY(device_id) REFERENCES devices(id)
+        );
+        CREATE TABLE IF NOT EXISTS hb_watermarks (
+          id INTEGER PRIMARY KEY,
+          device_id INTEGER NOT NULL,
+          snapshot TEXT NOT NULL,
+          at TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS hb_events (
+          id INTEGER PRIMARY KEY,
+          device_id INTEGER NOT NULL,
+          arm TEXT NOT NULL,
+          outcome TEXT NOT NULL,
+          conflict TEXT,
+          lamp_before TEXT,
+          lamp_after TEXT,
+          join_before TEXT,
+          join_after TEXT,
+          lamp_still_on INTEGER NOT NULL DEFAULT 0,
+          join_still_joined INTEGER NOT NULL DEFAULT 0,
+          still_normal_online INTEGER NOT NULL DEFAULT 0,
+          hb_status_after TEXT,
+          verdict_after TEXT,
+          watermark_id INTEGER,
+          at TEXT NOT NULL
         );
         """
     )
+    _ensure_columns(conn)
